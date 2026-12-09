@@ -1,11 +1,11 @@
 cask "agent-harness" do
-  version "0.4.1"
-  sha256 "870ca10a2f19815c6a1f14fff38d055b89c9def4028afb5aa10a3357dc9e6be9"
+  version "0.5.0"
+  sha256 "0ea25bc9383d91ccb22303d82948d35fb63e9a465851975901fa53920409077e"
 
-  url "https://github.com/tylergannon/agent-harness/releases/download/v#{version}/agent_#{version}_darwin_arm64.tar.gz"
+  url "https://github.com/tylergannon/agent-harness-go/releases/download/v#{version}/agent_#{version}_darwin_arm64.tar.gz"
   name "Agent Harness"
   desc "Run Codex, Claude Code, Pi, or Google Antigravity from the shell"
-  homepage "https://github.com/tylergannon/agent-harness"
+  homepage "https://github.com/tylergannon/agent-harness-go"
 
   depends_on arch: :arm64
 
