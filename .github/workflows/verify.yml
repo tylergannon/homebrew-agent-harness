@@ -1,0 +1,61 @@
+name: Install the published cask
+on:
+  pull_request:
+    paths: ['Casks/**', '.github/workflows/verify.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install the exact tap revision and exercise the linked CLI
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            brew tap tylergannon/agent-harness
+          else
+            brew tap tylergannon/agent-harness "$GITHUB_WORKSPACE"
+          fi
+          cask=tylergannon/agent-harness/agent-harness
+          tap="$(brew --repo tylergannon/agent-harness)"
+          cmp Casks/agent-harness.rb "$tap/Casks/agent-harness.rb"
+          agent="$(brew --prefix)/bin/agent"
+          version=$(sed -n 's/^  version "\([^"]*\)"$/\1/p' Casks/agent-harness.rb)
+          check_link() {
+            command -v agent
+            test "$(command -v agent)" = "$agent"
+            agent --version
+            test "$(agent --version)" = "agent $version (zig safe)"
+            (
+              export HOME="$(mktemp -d)"
+              agent --create-config
+              agent --explain --provider codex | tee "$HOME/selection.json"
+              jq -e '.transport == "codex_exec"' "$HOME/selection.json"
+            )
+            agent board --help | sed -n '1,6p'
+            archive=$(brew --cache --cask "$cask")
+            shasum -a 256 "$archive" "$agent"
+            tar -xzOf "$archive" agent | cmp - "$agent"
+          }
+          # Exercise upgrades from the last Go cask as well as clean installs.
+          git show 333869b5580f8c1ef0addbc0f68a6447571265aa:Casks/agent-harness.rb > "$tap/Casks/agent-harness.rb"
+          brew install --cask "$cask"
+          "$agent" --version
+          cp Casks/agent-harness.rb "$tap/Casks/agent-harness.rb"
+          brew upgrade --cask "$cask"
+          check_link
+          brew uninstall --cask "$cask"
+          brew install --cask "$cask"
+          check_link
+          brew uninstall --cask "$cask"
