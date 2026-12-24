@@ -37,7 +37,12 @@ jobs:
             test "$(command -v agent)" = "$agent"
             agent --version
             test "$(agent --version)" = "agent $version (zig safe)"
-            agent --explain --provider codex | jq -e '.transport == "codex_exec"'
+            (
+              export HOME="$(mktemp -d)"
+              agent --create-config
+              agent --explain --provider codex | tee "$HOME/selection.json"
+              jq -e '.transport == "codex_exec"' "$HOME/selection.json"
+            )
             agent board --help | sed -n '1,6p'
             archive=$(brew --cache --cask "$cask")
             shasum -a 256 "$archive" "$agent"
